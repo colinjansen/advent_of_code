@@ -1,58 +1,35 @@
-def getId(name):
-    for i,ing in enumerate(inventory):
-        if(ing[0] == name):
-            return i
-    return -1
+from collections import defaultdict
 
-def getRecipeId(name):
-    for i,line in enumerate(lines):
-        if(line[1][1]==name):
-            return i
-    return  -1
+recipes = {}
+for line in open("../_input/day14.txt"):
+    left, right = line.strip().split(" => ")
+    qty, name = right.split()
+    inputs = [(int(q), n) for q, n in (p.split() for p in left.split(", "))]
+    recipes[name] = (int(qty), inputs)
 
-lines = open("../_input/day14.txt").readlines()
-for i in range(len(lines)):
-    lines[i] = lines[i].strip('\n').split(" => ")
-    lines[i][0] = lines[i][0].split(", ")
-    lines[i][1] = lines[i][1].split(" ")
-    for j in range(len(lines[i][0])):
-        lines[i][0][j]=lines[i][0][j].split(" ")
+def binary_function_search(t, f):
+    l, h = 1, t
+    while l < h:
+        m = (l + h + 1) // 2
+        if f(m) <= t:
+            l = m
+        else:
+            h = m - 1
+    return l
 
-inventory = []
+def ore_needed(fuel):
+    balance = defaultdict(int)
+    balance["FUEL"] = -fuel
+    while True:
+        debts = [c for c, amt in balance.items() if amt < 0 and c != "ORE"]
+        if not debts:
+            return -balance["ORE"]
+        for chem in debts:
+            batch, inputs = recipes[chem]
+            runs = (-balance[chem] + batch - 1) // batch
+            balance[chem] += runs * batch
+            for qty, name in inputs:
+                balance[name] -= runs * qty
 
-for line in lines:
-    ingredients = line[0]
-    for words in ingredients:
-        name = words[1]
-
-        if [name,0] not in inventory:
-            inventory.append([name,0])
-    name = line[1][1]
-    if [name, 0] not in inventory:
-        inventory.append([name, 0])
-
-#print(inventory)
-#print(getRecipeId("QCMJ"))
-inventory[getId("FUEL")][1]=-1
-finished = False
-
-while(not finished):
-    controlFinished = False
-    for ingredient in inventory:
-        if(ingredient[0]=="ORE"):
-            continue
-        #if we have a negative amount of any ingredient, we create it using the recipe
-        elif(ingredient[1]<0):
-            recipeId = getRecipeId(ingredient[0])
-            for recipeIngredient in lines[recipeId][0]:
-                ingId = getId(recipeIngredient[1])
-                inventory[ingId][1] -= int(recipeIngredient[0])
-            ingId = getId(lines[recipeId][1][1])
-            inventory[ingId][1] += int(lines[recipeId][1][0])
-            controlFinished=True
-    if(controlFinished == False):
-        finished=True
-
-print(inventory[getId("ORE")][1])
-
-print(1000000000000 // 13312)
+print('part 1: ', ore_needed(1))
+print('part 2: ', binary_function_search(1_000_000_000_000, ore_needed))
