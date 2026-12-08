@@ -1,4 +1,5 @@
 _input/
+__pycache__/
 .vs/
 .venv/
 .DS_Store
